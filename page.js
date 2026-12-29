@@ -99,6 +99,6 @@ addEventListener('online',synchro);document.addEventListener('visibilitychange',
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{const l=parLien();if(l&&iphone&&!installee){
     // L'icône d'un iPhone a sa propre mémoire. Sans manifeste, elle garde l'adresse complète, donc la clé.
-    document.querySelector('link[rel=manifest]')?.remove();ecran('iphone');$('sans-icone').onclick=async()=>{ecran('reglage');$('erreur').textContent='Je vérifie la clé…';try{await essaie(l.cle,l.fin);garde('lien',l.cle);$('erreur').textContent='';await montre()}catch(x){$('erreur').textContent=POURQUOI(x);$('cle').value=l.cle}};return}
+    document.querySelector('link[rel=manifest]')?.remove();ecran('iphone');$('sans-icone').onclick=async()=>{ecran('reglage');$('erreur').textContent='Je vérifie la clé…';try{await essaie(l.cle,l.fin);garde('lien',l.cle);nettoie();$('erreur').textContent='';await montre()}catch(x){$('erreur').textContent=POURQUOI(x);$('cle').value=l.cle}};return}
   if(l&&l.cle!==lis('lien','')){ecran('reglage');$('erreur').textContent='Je vérifie la clé…';try{await essaie(l.cle,l.fin);garde('lien',l.cle);$('erreur').textContent=''}catch(x){$('erreur').textContent=POURQUOI(x);$('cle').value=l.cle;if(!cle)return}}
   if(l&&!iphone)nettoie();await montre()})();
