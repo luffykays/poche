@@ -7,8 +7,10 @@ let cle=lis('cle',''),image=null,notes=[];
 const iphone=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,installee=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
 
 // ---------- Mémoire du téléphone : une case par note, pour que deux onglets ne s'effacent rien
-let base;const ouvre=()=>base||=new Promise((ok,ko)=>{const r=indexedDB.open('carnet-poche',1);r.onupgradeneeded=()=>{r.result.createObjectStore('notes',{keyPath:'id'});r.result.createObjectStore('divers')};r.onsuccess=()=>ok(r.result);r.onerror=()=>{base=null;ko(r.error)}});
-async function range(ou,mode,fn){const b=await ouvre();return new Promise((ok,ko)=>{const t=b.transaction(ou,mode);let v;const q=fn(t.objectStore(ou));if(q)q.onsuccess=()=>v=q.result;t.oncomplete=()=>ok(v);t.onabort=t.onerror=()=>ko(t.error||q?.error)})}
+let base;const ouvre=()=>base||=new Promise((ok,ko)=>{const r=indexedDB.open('carnet-poche',1);r.onupgradeneeded=()=>{r.result.createObjectStore('notes',{keyPath:'id'});r.result.createObjectStore('divers')};r.onsuccess=()=>{const b=r.result;b.onclose=()=>base=null;b.onversionchange=()=>{b.close();base=null};ok(b)};r.onerror=()=>{base=null;ko(r.error)}});
+// Données du site effacées page ouverte : la base se rouvre toute seule, une fois.
+async function range(ou,mode,fn,bis){const b=await ouvre();try{return await fais(b,ou,mode,fn)}catch(e){if(bis||e?.name!=='InvalidStateError'&&e?.name!=='NotFoundError')throw e;base=null;return range(ou,mode,fn,true)}}
+const fais=(b,ou,mode,fn)=>new Promise((ok,ko)=>{const t=b.transaction(ou,mode);let v;const q=fn(t.objectStore(ou));if(q)q.onsuccess=()=>v=q.result;t.oncomplete=()=>ok(v);t.onabort=t.onerror=()=>ko(t.error||q?.error)});
 const toutes=()=>range('notes','readonly',s=>s.getAll()),pose=n=>range('notes','readwrite',s=>s.put(n)),jette=id=>range('notes','readwrite',s=>s.delete(id));
 const divers={lis:k=>range('divers','readonly',s=>s.get(k)),pose:(k,v)=>range('divers','readwrite',s=>v==null?s.delete(k):s.put(v,k))};
 // Change seulement ce qui a bougé, sur la version la plus récente de la note.
@@ -24,12 +26,13 @@ async function appelle(u,o={},avec=cle){const c=new AbortController(),t=setTimeo
 // ---------- Mes notes et leur sort
 const SORT={file:'Partira dès que tu auras du réseau',limite:'GitHub demande d’attendre un peu, elle repartira seule',refus:'GitHub refuse la clé. Change-la en bas de page.',bloquee:'GitHub n’a pas voulu de cette note. Touche-la pour la reprendre.',photo:'La photo est en route',envoyee:'Attend ton PC',recue:'Ton PC la range…'};
 const sort=n=>n.fiches?.length?(n.fiches.length>1?`${n.fiches.length} idées rangées`:n.fiches[0].vide?"N'est plus dans le carnet":n.fiches[0].th?'Rangée dans '+n.fiches[0].th:'Dans « À trier »'):SORT[n.etat]||'';
-function dessine(){const l=notes.slice(0,12);$('bloc-notes').hidden=!l.length;$('notes').replaceChildren(...l.map(n=>{const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('small');b.textContent=n.fiches?.length&&!n.fiches[0].vide?n.fiches.map(f=>f.t).join(', '):n.texte||'Photo';s.textContent=sort(n);if(n.fiches?.length)li.className='ok';li.append(b,s);
+// Une note refusée reste en tête : c'est la seule qui attend un geste.
+function dessine(){const l=[...notes.filter(n=>n.etat==='bloquee'),...notes.filter(n=>n.etat!=='bloquee')].slice(0,12);$('bloc-notes').hidden=!l.length;$('notes').replaceChildren(...l.map(n=>{const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('small');b.textContent=n.fiches?.length&&!n.fiches[0].vide?n.fiches.map(f=>f.t).join(', '):n.texte||'Photo';s.textContent=sort(n);if(n.fiches?.length)li.className='ok';li.append(b,s);
     if(n.etat==='bloquee'){li.tabIndex=0;li.setAttribute('role','button');li.onclick=()=>reprendre(n);li.onkeydown=e=>{if(e.key==='Enter')reprendre(n)}}return li}))}
 async function relis(){notes=(await toutes()).sort((a,b)=>b.at-a.at);
   // On n'oublie que des notes déjà rangées, jamais une note qui attend.
   for(const n of notes.slice(40).filter(n=>n.fiches?.length))await jette(n.id);dessine()}
-async function reprendre(n){ecris([$('t').value.trim(),n.texte].filter(Boolean).join('\n'));if(n.photo&&!image)montrePhoto(n.photo);await jette(n.id);await relis();$('t').focus()}
+async function reprendre(n){if(n.photo&&image)return dit('Envoie d’abord la photo en cours, puis reprends cette note.',7000);ecris([$('t').value.trim(),n.texte].filter(Boolean).join('\n'));if(n.photo)montrePhoto(n.photo);await jette(n.id);await relis();$('t').focus()}
 async function regarde(){if(!cle)return;const attend=(await toutes()).filter(n=>n.numero&&!n.fiches?.length);if(!attend.length)return;
   try{const l=new Map((await appelle(API+'?state=all&sort=updated&direction=desc&per_page=50')).map(x=>[x.number,x]));
     for(const n of attend.filter(n=>!l.has(n.numero)).slice(0,5))try{l.set(n.numero,await appelle(API+'/'+n.numero))}catch(e){if(e.sorte==='disparue')l.set(n.numero,{state:'closed',body:'<!--carnet {"fiches":[]}-->'});else if(e.sorte!=='refus')throw e}
@@ -61,7 +64,7 @@ $('f').addEventListener('submit',async e=>{e.preventDefault();const texte=$('t')
   // Le champ se vide tout de suite : ce qu'on tape ensuite est déjà la note suivante.
   $('t').value='';retire(true);envole(texte);$('t').focus();
   try{for(const n of l)await pose(n);garde('brouillon',$('t').value);divers.pose('photo',image)}catch{ecris([texte,$('t').value].filter(Boolean).join('\n'));if(photo&&!image)montrePhoto(photo);dit(photo?'Plus assez de place sur ce téléphone. Retire la photo ou libère de la place.':'Plus assez de place sur ce téléphone.',9000);return}
-  dit('Envoi…',0);await relis();await vide();const n=(await toutes()).find(n=>n.id===l.at(-1).id);dit(!n||n.numero&&!n.photo?'Envoyée':n.etat==='refus'?'Gardée. GitHub refuse la clé.':'Gardée, elle partira toute seule');setTimeout(regarde,6000)});
+  dit('Envoi…',0);await relis();await vide();const n=(await toutes()).find(n=>n.id===l.at(-1).id);dit(!n||n.numero&&!n.photo?'Envoyée':n.etat==='refus'?'Gardée. GitHub refuse la clé.':n.etat==='bloquee'?'GitHub n’en a pas voulu. Touche-la en bas pour la reprendre.':'Gardée, elle partira toute seule');setTimeout(regarde,6000)});
 $('t').addEventListener('input',()=>{garde('brouillon',$('t').value);majBouton()});
 
 // ---------- Photo : réduite sur le téléphone avant de partir
@@ -73,14 +76,14 @@ async function prends(f){if(!f)return;dit('Je prépare la photo…',0);try{montr
 $('fichier').addEventListener('change',e=>prends(e.target.files[0]));
 
 // ---------- Relier : la clé arrive par le code scanné sur le PC, ou à la main
-const PAT=/^(github_pat_|ghp_)\w+$/;let relie=false;
+const PAT=/^github_pat_\w+$/;let relie=false;
 const parLien=()=>{const m=/^#cle=(\w+)(?:&fin=(\d{4}-\d\d-\d\d))?$/.exec(location.hash);return m&&PAT.test(m[1])?{cle:m[1],fin:m[2]}:null};
 const nettoie=()=>history.replaceState(null,'',location.pathname);
 async function essaie(v,fin){await appelle(API+'?per_page=1',{},v);cle=v;garde('cle',v);garde('fin',fin||new Date(Date.now()+365*864e5).toISOString().slice(0,10));for(const n of await toutes())if(n.etat==='refus')await change(n.id,{etat:'file'});navigator.storage?.persist?.();dit('',0)}
 const POURQUOI=x=>x.status===401?'GitHub ne reconnaît pas cette clé. Copie-la en entier.':x.sorte==='refus'?`La clé marche, mais elle n'ouvre pas « ${BOITE.split('/')[1]} ». Recrée-la en choisissant ce dépôt.`:x.sorte==='limite'?'GitHub demande d’attendre un peu. Réessaie dans quelques minutes.':'Pas de réseau. Réessaie dans un instant.';
 $('g').addEventListener('submit',async e=>{e.preventDefault();const v=$('cle').value.trim();$('erreur').textContent='';if(!PAT.test(v)){$('erreur').textContent='Ce n’est pas une clé GitHub. Elle commence par « github_pat_ ».';return}$('relier').disabled=true;try{await essaie(v);$('cle').value='';montre()}catch(x){$('erreur').textContent=POURQUOI(x)}finally{$('relier').disabled=false}});
 $('coller').onclick=async()=>{try{$('cle').value=(await navigator.clipboard.readText()).trim();$('g').requestSubmit()}catch{$('cle').focus()}};$('coller').hidden=!navigator.clipboard?.readText;
-$('cle-oublier').onclick=()=>{if(confirm('Oublier la clé de ce téléphone ? Tes notes déjà parties ne bougent pas.')){cle='';localStorage.removeItem(K+'cle');montre()}};
+$('cle-oublier').onclick=()=>{if(confirm('Oublier la clé de ce téléphone ? Tes notes déjà parties ne bougent pas.')){cle='';for(const k of['cle','lien','fin'])localStorage.removeItem(K+k);montre()}};
 $('copier').onclick=async()=>{try{await navigator.clipboard.writeText(parLien().cle);$('copier').textContent='Copiée'}catch{}};
 // Android propose lui-même l'icône ; iPhone demande de passer par le bouton Partager.
 let icone;addEventListener('beforeinstallprompt',e=>{e.preventDefault();icone=e;$('poser').hidden=!cle});$('poser').onclick=async()=>{const e=icone;icone=null;$('poser').hidden=true;e?.prompt()};addEventListener('appinstalled',()=>$('poser').hidden=true);
@@ -88,7 +91,7 @@ let icone;addEventListener('beforeinstallprompt',e=>{e.preventDefault();icone=e;
 function ecran(n){for(const e of['ecrire','reglage','iphone'])$(e).hidden=e!==n}
 async function montre(){if(!cle){ecran('reglage');return}ecran('ecrire');const fin=lis('fin',''),j=fin?Math.ceil((Date.parse(fin)-Date.now())/864e5):999;$('expire').hidden=j>21;$('expire').textContent=j>0?`Ta clé expire dans ${j} jour${j>1?'s':''}. Refais-la depuis les Réglages du carnet, sur ton PC.`:'Ta clé a expiré. Refais-la depuis les Réglages du carnet, sur ton PC.';
   // Partagé depuis une autre appli : s'ajoute à ce qui était commencé, sans rien écraser.
-  const p=await divers.lis('partage').catch(()=>null);let t=lis('brouillon','');if(p){await divers.pose('partage',null);t=[t,p.texte].filter(Boolean).join('\n')}if(location.search)nettoie();if(!$('t').value)ecris(t);const ph=p?.photo?null:await divers.lis('photo').catch(()=>null);if(p?.photo)await prends(p.photo);else if(ph&&!image)montrePhoto(ph);
+  const p=await divers.lis('partage').catch(()=>null);let t=lis('brouillon','');if(p){await divers.pose('partage',null);t=[t,p.texte].filter(Boolean).join('\n')}if(location.search)nettoie();if(!$('t').value)ecris(t);const ph=await divers.lis('photo').catch(()=>null);if(ph&&!image)montrePhoto(ph);if(p?.photo&&(!image||confirm('Tu avais déjà une photo prête à partir. La remplacer par celle que tu partages ?')))await prends(p.photo);
   await relis();$('t').focus();synchro()}
 $('nom-boite').textContent=BOITE.split('/')[1];
 $('lien-cle').href='https://github.com/settings/personal-access-tokens/new?'+new URLSearchParams({name:"Carnet d'idées, téléphone",description:"Écrire des notes dans la boîte aux lettres du carnet, rien d'autre.",target_name:BOITE.split('/')[0],expires_in:'366',issues:'write'});
@@ -96,6 +99,6 @@ addEventListener('online',synchro);document.addEventListener('visibilitychange',
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{const l=parLien();if(l&&iphone&&!installee){
     // L'icône d'un iPhone a sa propre mémoire. Sans manifeste, elle garde l'adresse complète, donc la clé.
-    document.querySelector('link[rel=manifest]')?.remove();ecran('iphone');return}
+    document.querySelector('link[rel=manifest]')?.remove();ecran('iphone');$('sans-icone').onclick=async()=>{ecran('reglage');$('erreur').textContent='Je vérifie la clé…';try{await essaie(l.cle,l.fin);garde('lien',l.cle);$('erreur').textContent='';await montre()}catch(x){$('erreur').textContent=POURQUOI(x);$('cle').value=l.cle}};return}
   if(l&&l.cle!==lis('lien','')){ecran('reglage');$('erreur').textContent='Je vérifie la clé…';try{await essaie(l.cle,l.fin);garde('lien',l.cle);$('erreur').textContent=''}catch(x){$('erreur').textContent=POURQUOI(x);$('cle').value=l.cle;if(!cle)return}}
   if(l&&!iphone)nettoie();await montre()})();

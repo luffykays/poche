@@ -7,11 +7,11 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png"><link rel="stylesheet" href="style.css"></head>
 <body>
 <main id="ecrire" hidden>
-  <p id="expire" class="expire" hidden></p>
   <h1>Une idée&nbsp;?</h1>
   <form id="f"><textarea id="t" aria-label="Ton idée" placeholder="Écris-la comme elle vient" autocapitalize="sentences" enterkeyhint="enter"></textarea>
     <div id="photo" hidden><img id="vue" alt="Photo jointe"><button type="button" id="sans">Retirer</button></div>
     <div class="pied"><label class="appareil" id="l-photo"><input type="file" id="fichier" accept="image/*"><span>Photo</span></label><span id="etat" role="status"></span><button id="envoyer">Envoyer</button></div></form>
+  <p id="expire" class="expire" hidden></p>
   <section id="bloc-notes" hidden><h2>Tes dernières notes</h2><ul id="notes"></ul></section>
   <button id="poser" type="button" hidden>Mettre l’icône sur l’écran d’accueil</button>
   <button id="cle-oublier" class="discret" type="button">Changer la clé</button>
@@ -24,6 +24,8 @@
     <li><h2>Choisis « Sur l'écran d'accueil »</h2><p>Il est plus bas dans la liste. Appuie ensuite sur Ajouter.</p></li>
     <li><h2>Ouvre l'icône Carnet</h2><p>Si elle te demande quand même la clé, copie-la ici puis colle-la là-bas.</p><p><button id="copier" type="button">Copier la clé</button></p></li>
   </ol>
+  <p class="petit"><b>Tu as déjà l'icône ?</b> Garde-la : copie la clé ici, ouvre l'icône, puis « Changer la clé ». Tes notes en attente partiront avec.</p>
+  <p><button id="sans-icone" type="button" class="discret">Continuer ici, sans l'icône</button></p>
 </main>
 <main id="reglage" hidden>
   <h1>Relie ton téléphone</h1>

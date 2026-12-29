@@ -1,6 +1,6 @@
 // La page s'ouvre tout de suite, même sans réseau : elle vient toujours de la copie du téléphone.
 // À chaque publication la version change, et la nouvelle copie est prise d'un seul bloc.
-const C='carnet-662027f0e1',F=['./','style.css','page.js','gabarito.woff2','manifest.webmanifest','icone-192.png','icone-180.png'];
+const C='carnet-3187af8576',F=['./','style.css','page.js','gabarito.woff2','manifest.webmanifest','icone-192.png','icone-180.png'];
 addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))));skipWaiting()});
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k.startsWith('carnet-')&&k!==C).map(k=>caches.delete(k)))).then(()=>clients.claim())));
 // « Partager » depuis une autre appli : le texte reste dans le téléphone, il ne passe pas par l'adresse de la page.
