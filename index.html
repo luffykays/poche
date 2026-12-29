@@ -7,20 +7,30 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png"><link rel="stylesheet" href="style.css"></head>
 <body>
 <main id="ecrire" hidden>
+  <p id="expire" class="expire" hidden></p>
   <h1>Une idée&nbsp;?</h1>
-  <form id="f"><textarea id="t" aria-label="Ton idée" placeholder="Écris-la comme elle vient" autocapitalize="sentences" enterkeyhint="enter" maxlength="15000"></textarea>
+  <form id="f"><textarea id="t" aria-label="Ton idée" placeholder="Écris-la comme elle vient" autocapitalize="sentences" enterkeyhint="enter"></textarea>
     <div id="photo" hidden><img id="vue" alt="Photo jointe"><button type="button" id="sans">Retirer</button></div>
     <div class="pied"><label class="appareil" id="l-photo"><input type="file" id="fichier" accept="image/*"><span>Photo</span></label><span id="etat" role="status"></span><button id="envoyer">Envoyer</button></div></form>
   <section id="bloc-notes" hidden><h2>Tes dernières notes</h2><ul id="notes"></ul></section>
+  <button id="poser" type="button" hidden>Mettre l’icône sur l’écran d’accueil</button>
   <button id="cle-oublier" class="discret" type="button">Changer la clé</button>
+</main>
+<main id="iphone" hidden>
+  <h1>Encore un geste</h1>
+  <p>Pose l'icône sur ton écran d'accueil. Elle s'ouvrira déjà reliée.</p>
+  <ol>
+    <li><h2>Appuie sur Partager</h2><p>Le carré avec une flèche vers le haut, dans Safari. S'il n'est pas là, il est derrière le bouton <b>•••</b>.</p></li>
+    <li><h2>Choisis « Sur l'écran d'accueil »</h2><p>Il est plus bas dans la liste. Appuie ensuite sur Ajouter.</p></li>
+    <li><h2>Ouvre l'icône Carnet</h2><p>Si elle te demande quand même la clé, copie-la ici puis colle-la là-bas.</p><p><button id="copier" type="button">Copier la clé</button></p></li>
+  </ol>
 </main>
 <main id="reglage" hidden>
   <h1>Relie ton téléphone</h1>
-  <p>À faire une seule fois, en deux minutes. Ensuite tu écris ici et ton PC range.</p>
+  <p>Le plus simple : sur ton PC, ouvre les Réglages du carnet, puis « Ton téléphone », et scanne le code.</p>
   <ol>
-    <li id="etape-ecran"><h2>Mets cette page sur ton écran d'accueil</h2><p id="comment"></p></li>
-    <li><h2>Crée ta clé GitHub</h2><p>Tout est déjà rempli, sauf un choix : dans « Repository access », prends « Only select repositories » puis <b id="nom-boite"></b>. Descends, appuie sur « Generate token », puis copie la clé.</p><p><a id="lien-cle" class="bouton" target="_blank" rel="noopener noreferrer">Ouvrir GitHub</a></p></li>
-    <li><h2>Colle-la ici</h2><form id="g"><input id="cle" type="password" aria-label="Ta clé" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button id="relier">Relier</button></form><p id="erreur" role="alert"></p><p class="petit">La clé reste sur ce téléphone. Elle ne donne accès qu'à la boîte aux lettres de ton carnet, rien d'autre de ton GitHub.</p></li>
+    <li><h2>Colle ta clé</h2><form id="g"><input id="cle" type="password" aria-label="Ta clé" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button id="relier">Relier</button></form><p><button id="coller" type="button" class="gris">Coller la clé copiée</button></p><p id="erreur" role="alert"></p><p class="petit">La clé reste sur ce téléphone. Elle n'ouvre que la boîte aux lettres de ton carnet, rien d'autre de ton GitHub.</p></li>
+    <li><details><summary>Je n'ai pas mon PC sous la main</summary><p>Ouvre GitHub et connecte-toi. Tout est déjà rempli, sauf un choix : dans « Repository access » (accès aux dépôts), prends « Only select repositories » (seulement certains), puis <b id="nom-boite"></b>. Descends, appuie sur « Generate token » (créer la clé), copie la clé et reviens la coller ici.</p><p><a id="lien-cle" class="bouton" target="_blank" rel="noopener noreferrer">Ouvrir GitHub</a></p></details></li>
   </ol>
 </main>
 <script src="page.js"></script></body></html>
